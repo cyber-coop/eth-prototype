@@ -368,7 +368,9 @@ impl Connection {
         let their_blockhash: Vec<u8>;
         if version == 69 {
             let their_status = if network == networks::Network::POLYGON_MAINNET {
+                // Older Bor puts TD before genesis; newer Bor sends the standard layout.
                 eth::parse_eth69_status_message_polygon(uncrypted_body[1..].to_vec())
+                    .or_else(|| eth::parse_eth69_status_message(uncrypted_body[1..].to_vec()))
                     .ok_or("Invalid STATUS message")?
             } else {
                 eth::parse_eth69_status_message(uncrypted_body[1..].to_vec())
