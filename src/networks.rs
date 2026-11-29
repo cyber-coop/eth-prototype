@@ -202,7 +202,8 @@ impl Network {
         head_td: 0,
         fork_id: [0x22d523b2, 0],
         network_id: 0x89,
-        accepted_fork_hashes: &[],
+        // Announced by every live Bor peer checked (2026-11-29), no next fork.
+        accepted_fork_hashes: &[0x22d523b2],
         dns_tree: Some("pos.polygon-peers.io"),
         bootnodes: POLYGON_BOOTNODES,
         stop_block: 0,
