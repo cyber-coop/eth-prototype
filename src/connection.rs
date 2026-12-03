@@ -506,10 +506,19 @@ impl Connection {
                         }
                     }
 
+                    // Only responses to our requests are read (by `request`). Anything
+                    // else would pile up while the connection sits idle in the pool and
+                    // fill the channel, so responses would be dropped.
+                    let code = uncrypted_body[0] - 16;
+                    if ![BLOCK_HEADERS_CODE, BLOCK_BODIES_CODE, RECEIPTS_CODE].contains(&code) {
+                        trace!("Ignoring message code {:#04x}", code);
+                        continue;
+                    }
+
                     match tx_tcp.try_send(uncrypted_body) {
                         Ok(_) => {}
                         Err(tokio::sync::mpsc::error::TrySendError::Full(_)) => {
-                            warn!("rx_tcp channel full, dropping message");
+                            warn!("rx_tcp channel full, dropping message code {:#04x}", code);
                         }
                         Err(tokio::sync::mpsc::error::TrySendError::Closed(_)) => {
                             break;
