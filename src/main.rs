@@ -45,7 +45,11 @@ type BlockData = (
 ///
 /// Returns `None` if the peer fails, times out or sends invalid data; the
 /// caller should retry the batch on another peer.
-async fn fetch_batch(conn: &mut Connection, headers: &[Block]) -> Option<Vec<BlockData>> {
+async fn fetch_batch(
+    conn: &mut Connection,
+    headers: &[Block],
+    receipts_wanted: bool,
+) -> Option<Vec<BlockData>> {
     let hashes: Vec<Vec<u8>> = headers.iter().map(|b| b.hash.clone()).collect();
 
     let mut bodies_data: Vec<(Vec<Transaction>, Vec<Block>, Vec<Withdrawal>)> =
@@ -77,7 +81,7 @@ async fn fetch_batch(conn: &mut Connection, headers: &[Block]) -> Option<Vec<Blo
     }
 
     let mut receipts: Vec<Vec<Receipt>> = vec![];
-    if conn.eth_protocol_version == 69 {
+    if receipts_wanted && conn.eth_protocol_version == 69 {
         receipts.reserve(hashes.len());
         while receipts.len() < hashes.len() {
             info!("Sending GetReceipts ({}/{})", receipts.len(), hashes.len());
@@ -200,11 +204,18 @@ fn main() {
 
     info!("Ethereum mini node in rust");
 
-    // Read cli args for network value
-    let network_arg: String = env::args()
-        .nth(1)
-        .expect("expecting a network (ethereum_ropsten, ethereum_rinkeby, ethereum_goerli, ethereum_sepolia, ethereum_holesky, ethereum_hoodi, ethereum_mainnet, ethereum_classic, gnosis_mainnet, gnosis_chiado or binance_mainnet).");
+    // Read cli args: the network, and --no-receipts to skip receipts (saves space)
+    let args: Vec<String> = env::args().skip(1).collect();
+    let receipts = !args.iter().any(|a| a == "--no-receipts");
+    let network_arg: String = args
+        .iter()
+        .find(|a| !a.starts_with("--"))
+        .cloned()
+        .expect("expecting a network (ethereum_ropsten, ethereum_rinkeby, ethereum_goerli, ethereum_sepolia, ethereum_holesky, ethereum_hoodi, ethereum_mainnet, ethereum_classic, gnosis_mainnet, gnosis_chiado, binance_mainnet, polygon_mainnet or base_mainnet), optionally with --no-receipts.");
     let network = networks::Network::find(network_arg.as_str()).unwrap();
+    if !receipts {
+        info!("Not syncing receipts (--no-receipts)");
+    }
 
     // Load config values from the config file
     let config = configs::read_config();
@@ -459,7 +470,8 @@ fn main() {
             .iter()
             .filter(|c| c.eth_protocol_version == 69)
             .count();
-        let eth69_only = eth69_count > 0;
+        // Without receipts every peer is useful.
+        let eth69_only = receipts && eth69_count > 0;
         if eth69_only {
             if eth69_count < connections.len() {
                 info!(
@@ -469,7 +481,7 @@ fn main() {
                 );
             }
             connections.retain(|c| c.eth_protocol_version == 69);
-        } else if !connections.is_empty() {
+        } else if receipts && !connections.is_empty() {
             warn!("No eth69 peers available: syncing without receipts");
         }
 
@@ -654,7 +666,7 @@ fn main() {
                 body_tasks.spawn(async move {
                     let fetch = tokio::spawn(async move {
                         let mut conn = conn;
-                        let Some(blocks) = fetch_batch(&mut conn, &block_headers).await else {
+                        let Some(blocks) = fetch_batch(&mut conn, &block_headers, receipts).await else {
                             return Err(block_headers);
                         };
 
@@ -854,7 +866,7 @@ fn main() {
                     headers
                 };
 
-                let Some(blocks) = fetch_batch(&mut conn, &block_headers).await else {
+                let Some(blocks) = fetch_batch(&mut conn, &block_headers, receipts).await else {
                     retry_headers = Some(block_headers);
                     continue 'outer;
                 };

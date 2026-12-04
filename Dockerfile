@@ -25,5 +25,7 @@ EXPOSE 30303/udp
 # default env
 ENV RUST_LOG="eth_prototype=info"
 ENV NETWORK="ethereum_mainnet"
+# Extra flags, e.g. ARGS="--no-receipts"
+ENV ARGS=""
 
-ENTRYPOINT ["/bin/sh", "-c", "exec eth-prototype ${NETWORK}"]
+ENTRYPOINT ["/bin/sh", "-c", "exec eth-prototype ${NETWORK} ${ARGS}"]

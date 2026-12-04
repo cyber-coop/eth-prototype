@@ -24,7 +24,7 @@ polygon_mainnet
 base_mainnet
 ```
 
-NOTES: getting recipts only work on **eth/69** for now. 
+NOTES: getting recipts only work on **eth/69** for now. Run with `--no-receipts` (or `ARGS="--no-receipts"` in Docker) to skip them and save space: the receipts table stays empty.
 
 `ethereum_classic` stops at block 1,920,000 (the DAO fork): the blocks before it are the same as `ethereum_mainnet`.
 
