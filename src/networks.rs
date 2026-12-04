@@ -73,11 +73,12 @@ impl Network {
             238, 12, 44, 85, 63, 205, 223, 81, 56, 153, 62, 109, 217,
         ],
         head_td: 0,
-        fork_id: [0xed88b5fd, 0],
+        // Seen on live peers (2026-12-04).
+        fork_id: [0x6c1d9423, 0],
         network_id: 0xaa36a7,
-        accepted_fork_hashes: &[],
+        accepted_fork_hashes: &[0x6c1d9423],
         dns_tree: Some("all.sepolia.ethdisco.net"),
-        bootnodes: &[],
+        bootnodes: SEPOLIA_BOOTNODES,
         stop_block: 0,
     };
 
@@ -103,11 +104,13 @@ impl Network {
             128, 223, 216, 107, 152, 170, 138, 52, 209, 85, 124, 151, 27,
         ],
         head_td: 0,
-        fork_id: [0x23aa1351, 0],
+        // Seen on live peers (2026-12-04), with the fork at 1797361944 (2026-12-15)
+        // announced and accepted, so peers still take us after it.
+        fork_id: [0x23aa1351, 1797361944],
         network_id: 0x88bb0,
-        accepted_fork_hashes: &[],
+        accepted_fork_hashes: &[0x23aa1351, 0x3ae0b2e6],
         dns_tree: Some("all.hoodi.ethdisco.net"),
-        bootnodes: &[],
+        bootnodes: HOODI_BOOTNODES,
         stop_block: 0,
     };
 
@@ -184,10 +187,11 @@ impl Network {
             147, 203, 102, 93, 182, 42, 47, 59, 2, 210, 213, 123, 91,
         ],
         head_td: 585970,
-        // Fork id reported by most live BSC peers (2026-09-22, from Puddle).
-        fork_id: [0xd38cc282, 0],
+        // Seen on live peers (2026-12-04), with the fork at 1796697000 (2026-12-08)
+        // announced and accepted, so peers still take us after it.
+        fork_id: [0xd38cc282, 1796697000],
         network_id: 0x38,
-        accepted_fork_hashes: &[],
+        accepted_fork_hashes: &[0xd38cc282, 0x23d35e07],
         dns_tree: None,
         bootnodes: BINANCE_BOOTNODES,
         stop_block: 0,
@@ -209,6 +213,55 @@ impl Network {
         stop_block: 0,
     };
 
+    // Ethereum Classic Mordor testnet
+    pub const ETHEREUM_MORDOR: Network = Network {
+        genesis_hash: [
+            166, 142, 189, 231, 147, 46, 204, 177, 119, 211, 141, 85, 220, 198, 70, 26, 1, 157,
+            215, 149, 166, 129, 229, 155, 90, 62, 79, 58, 114, 89, 163, 241,
+        ],
+        head_td: 0,
+        // Seen on live peers (2026-12-04).
+        fork_id: [0x3a6b00d7, 0],
+        network_id: 7,
+        accepted_fork_hashes: &[0x3a6b00d7],
+        dns_tree: Some("all.mordor.blockd.info"),
+        bootnodes: MORDOR_BOOTNODES,
+        stop_block: 0,
+    };
+
+    // Polygon Amoy testnet
+    pub const POLYGON_AMOY: Network = Network {
+        genesis_hash: [
+            114, 2, 178, 181, 60, 90, 8, 54, 231, 115, 227, 25, 209, 137, 34, 204, 117, 109, 214,
+            116, 50, 249, 161, 246, 83, 82, 182, 31, 68, 6, 198, 151,
+        ],
+        head_td: 0,
+        // Seen on live peers at the tip (2026-12-04): newer Bor counts its own forks
+        // in the fork ID (dbfe071c), older Bor does not (8b7e4175).
+        fork_id: [0xdbfe071c, 0],
+        network_id: 80002,
+        accepted_fork_hashes: &[0xdbfe071c, 0x8b7e4175],
+        dns_tree: Some("amoy.polygon-peers.io"),
+        bootnodes: AMOY_BOOTNODES,
+        stop_block: 0,
+    };
+
+    // BNB Chain Chapel testnet
+    pub const BINANCE_CHAPEL: Network = Network {
+        genesis_hash: [
+            109, 60, 102, 197, 53, 126, 201, 29, 92, 67, 175, 71, 226, 52, 169, 57, 178, 37, 87,
+            203, 181, 82, 220, 69, 190, 187, 206, 238, 217, 15, 190, 52,
+        ],
+        head_td: 0,
+        // Seen on live peers (2026-12-04).
+        fork_id: [0x283fedb7, 0],
+        network_id: 97,
+        accepted_fork_hashes: &[0x283fedb7],
+        dns_tree: None,
+        bootnodes: CHAPEL_BOOTNODES,
+        stop_block: 0,
+    };
+
     // Base Mainnet
     pub const BASE_MAINNET: Network = Network {
         genesis_hash: [
@@ -223,6 +276,16 @@ impl Network {
         bootnodes: &[],
         stop_block: 0,
     };
+
+    /// Polygon chains run Bor, whose eth69 STATUS differs from the standard one.
+    pub fn is_bor(&self) -> bool {
+        [137, 80002].contains(&self.network_id)
+    }
+
+    /// BNB chains expect an extra "upgrade status" message after STATUS.
+    pub fn is_bsc(&self) -> bool {
+        [56, 97].contains(&self.network_id)
+    }
 
     pub fn find(network: &str) -> Result<Self, Box<dyn Error>> {
         match network {
@@ -239,6 +302,9 @@ impl Network {
             "binance_mainnet" => Ok(Self::BINANCE_MAINNET),
             "polygon_mainnet" => Ok(Self::POLYGON_MAINNET),
             "base_mainnet" => Ok(Self::BASE_MAINNET),
+            "ethereum_mordor" => Ok(Self::ETHEREUM_MORDOR),
+            "polygon_amoy" => Ok(Self::POLYGON_AMOY),
+            "binance_chapel" => Ok(Self::BINANCE_CHAPEL),
             _ => Err("not matching available networks.".into()),
         }
     }
@@ -258,6 +324,9 @@ impl Network {
             &Self::BINANCE_MAINNET => "binance_mainnet",
             &Self::POLYGON_MAINNET => "polygon_mainnet",
             &Self::BASE_MAINNET => "base_mainnet",
+            &Self::ETHEREUM_MORDOR => "ethereum_mordor",
+            &Self::POLYGON_AMOY => "polygon_amoy",
+            &Self::BINANCE_CHAPEL => "binance_chapel",
             _ => panic!("Unknown network"),
         }
         .to_string()
@@ -298,6 +367,41 @@ pub const CHIADO_BOOTNODES: &[&str] = &[
     "enode://31081f090180118a0a220b89cb520060d35bdf1f0bf4bce36ba2d9363ecfd56bfe12537dae62f0a964167b61cd1624fd8b206df07e7ca93ce4db2a730125e319@57.129.70.222:30303",
     "enode://4e10cb0cacc3b0a54f36ed306e7e59741f552c48b38d1a2603f7f8c853537b916156d928a2c479fe06cf48ffeec34c075871688babe136b969395fe08f1132ac@57.128.252.123:30303",
     "enode://26c8f288ca7579cac9f1cef98c1357f82b2a9305381587884b9a0d17fd42c2e2b7832867ca3f57fcb91f21ca3498ba36bb6beb1d9f732a673b8ea4794f9d31d6@54.39.148.98:30303",
+];
+
+// From core-geth (params/bootnodes_mordor.go).
+pub const MORDOR_BOOTNODES: &[&str] = &[
+    "enode://4539a067ae1f6a7ffac509603ba37baf772fc832880ddc67c53f292b6199fb048267f0311c820bc90bfd39ec663bc6b5256bdf787ec38425c82bde6bc2bcfe3c@24.199.107.164:30303",
+];
+
+// From Bor (params/bootnodes.go).
+pub const AMOY_BOOTNODES: &[&str] = &[
+    "enode://c9c8c18cde48b41d46ced0c564496aef721a9b58f8724025a0b1f3f26f1b826f31786f890f8f8781e18b16dbb3c7bff805c7304d1273ac11630ed25a3f0dc41c@34.89.39.114:30303",
+    "enode://0ef8758cafc0063405f3f31fe22f2a3b566aa871bd7cd405e35954ec8aa7237c21e1ccc1f65f1b6099ab36db029362bc2fecf001a771b3d9803bbf1968508cef@35.197.249.21:30303",
+];
+
+// From the BSC release's testnet config.toml.
+pub const CHAPEL_BOOTNODES: &[&str] = &[
+    "enode://db1e2c76e34f85b75fdc2460aad25a64947acc4adabb60b4c95f50c03066a4884f44f2d4d4c1607190712a0315681d30caa8a1c7d850e7aa643e29a6c1692739@52.199.214.252:30311",
+    "enode://e5c4320eaa3357286cdde303df8b5b84f81013d86a72f91ecb2efc59b48a376bf16904d0a4e8ca44981c8d201bef439e1fb91c551d24aa39b65d930f03fc1823@52.51.80.128:30311",
+    "enode://75601809401e4dedf6477fa9b74170d932b76aba0d1de1c19b27ff0a424ede294b5fc235af64f41dd4003a43793f63f321082b4de6d6a0588b5c84215f909af9@3.209.122.123:30311",
+    "enode://665cf77ca26a8421cfe61a52ac312958308d4912e78ce8e0f61d6902e4494d4cc38f9b0dd1b23a427a7a5734e27e5d9729231426b06bb9c73b56a142f83f6b68@52.72.123.113:30311",
+];
+
+// From go-ethereum (params/bootnodes.go).
+pub const SEPOLIA_BOOTNODES: &[&str] = &[
+    "enode://4e5e92199ee224a01932a377160aa432f31d0b351f84ab413a8e0a42f4f36476f8fb1cbe914af0d9aef0d51665c214cf653c651c4bbd9d5550a934f241f1682b@138.197.51.181:30303",
+    "enode://143e11fb766781d22d92a2e33f8f104cddae4411a122295ed1fdb6638de96a6ce65f5b7c964ba3763bba27961738fef7d3ecc739268f3e5e771fb4c87b6234ba@146.190.1.103:30303",
+    "enode://8b61dc2d06c3f96fddcbebb0efb29d60d3598650275dc469c22229d3e5620369b0d3dedafd929835fe7f489618f19f456fe7c0df572bf2d914a9f4e006f783a9@170.64.250.88:30303",
+    "enode://10d62eff032205fcef19497f35ca8477bea0eadfff6d769a147e895d8b2b8f8ae6341630c645c30f5df6e67547c03494ced3d9c5764e8622a26587b083b028e8@139.59.49.206:30303",
+    "enode://9e9492e2e8836114cc75f5b929784f4f46c324ad01daf87d956f98b3b6c5fcba95524d6e5cf9861dc96a2c8a171ea7105bb554a197455058de185fa870970c7c@138.68.123.152:30303",
+];
+
+// From go-ethereum (params/bootnodes.go).
+pub const HOODI_BOOTNODES: &[&str] = &[
+    "enode://2112dd3839dd752813d4df7f40936f06829fc54c0e051a93967c26e5f5d27d99d886b57b4ffcc3c475e930ec9e79c56ef1dbb7d86ca5ee83a9d2ccf36e5c240c@134.209.138.84:30303",
+    "enode://60203fcb3524e07c5df60a14ae1c9c5b24023ea5d47463dfae051d2c9f3219f309657537576090ca0ae641f73d419f53d8e8000d7a464319d4784acd7d2abc41@209.38.124.160:30303",
+    "enode://8ae4a48101b2299597341263da0deb47cc38aa4d3ef4b7430b897d49bfa10eb1ccfe1655679b1ed46928ef177fbf21b86837bd724400196c508427a6f41602cd@134.199.184.23:30303",
 ];
 
 pub const BINANCE_BOOTNODES: &[&str] = &[

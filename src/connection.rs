@@ -329,7 +329,7 @@ impl Connection {
                 latest: 0,
                 latest_hash: network.genesis_hash.to_vec(),
             };
-            if network == networks::Network::POLYGON_MAINNET {
+            if network.is_bor() {
                 payload = eth::create_eth69_status_message_polygon(status);
             } else {
                 payload = eth::create_eth69_status_message(status);
@@ -367,11 +367,14 @@ impl Connection {
 
         let their_blockhash: Vec<u8>;
         if version == 69 {
-            let their_status = if network == networks::Network::POLYGON_MAINNET {
+            let their_status = if network.is_bor() {
                 // Older Bor puts TD before genesis; newer Bor sends the standard layout.
                 eth::parse_eth69_status_message_polygon(uncrypted_body[1..].to_vec())
                     .or_else(|| eth::parse_eth69_status_message(uncrypted_body[1..].to_vec()))
-                    .ok_or("Invalid STATUS message")?
+                    .ok_or_else(|| {
+                        debug!("Invalid STATUS: {}", hex::encode(&uncrypted_body));
+                        "Invalid STATUS message"
+                    })?
             } else {
                 eth::parse_eth69_status_message(uncrypted_body[1..].to_vec())
                     .ok_or("Invalid STATUS message")?
@@ -386,8 +389,11 @@ impl Connection {
 
             their_blockhash = their_status.latest_hash;
         } else {
-            let their_status = eth::parse_status_message(uncrypted_body[1..].to_vec())
-                .ok_or("Invalid STATUS message")?;
+            let their_status =
+                eth::parse_status_message(uncrypted_body[1..].to_vec()).ok_or_else(|| {
+                    debug!("Invalid STATUS: {}", hex::encode(&uncrypted_body));
+                    "Invalid STATUS message"
+                })?;
 
             check_same_network(
                 &network,
@@ -404,7 +410,7 @@ impl Connection {
          *  Send UPGRADE STATUS message (binance only)
          *
          ******************/
-        if network == networks::Network::BINANCE_MAINNET {
+        if network.is_bsc() {
             let upgrade_status = eth::create_upgrade_status_message();
             utils::send_message(
                 upgrade_status,

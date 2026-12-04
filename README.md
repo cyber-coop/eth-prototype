@@ -9,20 +9,21 @@ In its current state, the indexer takes 48h to index mainnet from scratch.
 This Ethereum P2P indexer can run on the following networks **(only on eth/67 and eth/68 and eth/69)**.
 
 ```
-ethereum_ropsten
-ethereum_rinkeby
-ethereum_goerli
-ethereum_sepolia
-ethereum_holesky
-ethereum_hoodi
 ethereum_mainnet
+ethereum_sepolia
+ethereum_hoodi
 ethereum_classic
+ethereum_mordor
 gnosis_mainnet
 gnosis_chiado
-binance_mainnet
 polygon_mainnet
+polygon_amoy
+binance_mainnet
+binance_chapel
 base_mainnet
 ```
+
+Shut down, kept for existing data: `ethereum_ropsten`, `ethereum_rinkeby`, `ethereum_goerli`, `ethereum_holesky`.
 
 NOTES: getting recipts only work on **eth/69** for now. Run with `--no-receipts` (or `ARGS="--no-receipts"` in Docker) to skip them and save space: the receipts table stays empty.
 

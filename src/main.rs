@@ -211,7 +211,7 @@ fn main() {
         .iter()
         .find(|a| !a.starts_with("--"))
         .cloned()
-        .expect("expecting a network (ethereum_ropsten, ethereum_rinkeby, ethereum_goerli, ethereum_sepolia, ethereum_holesky, ethereum_hoodi, ethereum_mainnet, ethereum_classic, gnosis_mainnet, gnosis_chiado, binance_mainnet, polygon_mainnet or base_mainnet), optionally with --no-receipts.");
+        .expect("expecting a network (e.g. ethereum_mainnet, see the README for the list), optionally with --no-receipts");
     let network = networks::Network::find(network_arg.as_str()).unwrap();
     if !receipts {
         info!("Not syncing receipts (--no-receipts)");
