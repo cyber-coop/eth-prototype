@@ -28,4 +28,5 @@ ENV NETWORK="ethereum_mainnet"
 # Extra flags, e.g. ARGS="--no-receipts"
 ENV ARGS=""
 
-ENTRYPOINT ["/bin/sh", "-c", "exec eth-prototype ${NETWORK} ${ARGS}"]
+# Extra flags can also be given with `command:`
+ENTRYPOINT ["/bin/sh", "-c", "exec eth-prototype ${NETWORK} ${ARGS} \"$@\"", "--"]
